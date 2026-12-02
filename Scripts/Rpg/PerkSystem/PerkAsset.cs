@@ -13,6 +13,14 @@ namespace Kuantech.Rpg
     [CreateAssetMenu(fileName = "Perk", menuName="Kuantech/Rpg/Perk")]
     public class PerkAsset : MetadataAsset
     {
+        // Declared first on purpose: the inspector lists a subclass's fields after the base's, so this
+        // sits right below MainColor.
+        [Header("Colors")]
+        [Tooltip("Extra colors for the perk card, after Main Color. A card part picks one by index: 0 = Main Color, " +
+                 "1 = the first element here, 2 = the second... An index with no color here (or an empty " +
+                 "one) falls back to Main Color.")]
+        public List<Color> AdditionalColors = new List<Color>();
+
         [Header("Perk class")]
         [SerializeField] private string PerkClassName;
         [SerializeReference] public PerkConfig PerkConfig;
@@ -52,6 +60,28 @@ namespace Kuantech.Rpg
         public List<PerkAsset> SubPerks; //Perks that depend on this
 
         public PerkCategory Category => PerkConfig != null ? PerkConfig.Category : PerkCategory.Stat;
+
+        /// <summary>
+        /// The perk's own icon; a stat perk with none borrows the icon of the attribute it modifies, so one
+        /// icon per attribute serves the perk card, the garage stat rows and the trait tree.
+        /// </summary>
+        public override Sprite GetIcon()
+        {
+            Sprite own = base.GetIcon();
+            if (own != null) return own;
+            return PerkConfig is StatModifierPerkConfig stat && stat.Stat != null ? stat.Stat.GetIcon() : null;
+        }
+
+        /// <summary>
+        /// Fills the list with the perk's color palette: [MainColor, AdditionalColors[0], AdditionalColors[1]...].
+        /// A caller-owned list, so building the palette doesn't allocate each time.
+        /// </summary>
+        public void GetPalette(List<Color> palette)
+        {
+            palette.Clear();
+            palette.Add(MainColor);
+            if (AdditionalColors != null) palette.AddRange(AdditionalColors);
+        }
 
         /// <summary>Whether the level is the top one (never, when the perk has no top).</summary>
         public bool IsMaxUpgradeLevel(int upgradeLevel) => MaxUpgradeLevel > 0 && upgradeLevel >= MaxUpgradeLevel;
